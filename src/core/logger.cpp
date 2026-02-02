@@ -2,78 +2,46 @@
 
 #include <QDir>
 #include <QFileInfo>
-#include <QGuiApplication>
 
 QtMessageHandler Logger::sm_oldHandler = nullptr;
+static QTextStream stream(stdout);
 
 Logger &Logger::instance()
 {
-    static Logger instance;  // 静态局部变量，线程安全
+    static Logger instance;
     return instance;
 }
 
 void Logger::initialize(const QString &logDir, LogLevel consoleLevel, LogLevel fileLevel)
 {
-    //防止重复初始化，因为此时处于初始化环节所以只能够写入控制台
-    if(m_isInitialize)
-    {
-        if(consoleLevel <= LogLevel::Info)
-            writeToConsole(LogLevel::Info, "检测到日志重复初始化，已取消");
-        return;
-    }
+    if(m_isInitialize) return;
 
     m_logDirectory = logDir;
     m_consoleLevel = consoleLevel;
     m_fileLevel = fileLevel;
     m_maxFileSize = 1024 * 1024; //1MB
-
-    //检查日志目录是否存在，不存在则创建，开始
-    if(m_consoleLevel == LogLevel::Debug)
-        writeToConsole(LogLevel::Debug, "正在检查日志文件夹");
+    stream.setEncoding(QStringConverter::System);
 
     QDir dir(logDir);
-    if(!dir.exists())
-    {
-        if(m_consoleLevel == LogLevel::Debug)
-            writeToConsole(LogLevel::Debug, "未找到日志文件夹，正在创建");
-
-        if(!dir.mkpath("."))
-        {
-            writeToConsole(LogLevel::Fatal, "致命错误！日志文件夹创建失败");
-            qApp->quit();
+    if(!dir.exists()){
+        if(!dir.mkpath(".")){
+            writeToConsole(LogLevel::Warning, "日志文件夹创建失败");
+            return;
         }
-
-        if(m_consoleLevel == LogLevel::Debug)
-            writeToConsole(LogLevel::Debug, "日志文件夹创建成功");
     }
-    if(m_consoleLevel == LogLevel::Debug)
-    writeToConsole(LogLevel::Debug, "日志文件夹检查完毕");
-    //检查日志目录是否存在，结束
-
-    //创建新的日志文件，开始
-    if(m_consoleLevel == LogLevel::Debug)
-        writeToConsole(LogLevel::Debug, "正在创建新日志文件");
 
     QString currentDateTime = QDateTime::currentDateTime().toString("yyyy_MM_ddThh_mm_ss");
 
-    m_logFile.setFileName(logDir + '/' +
-                          "__log_" +currentDateTime +
-                          "_.txt");
+    m_logFile.setFileName(logDir + '/' + "__log_" + currentDateTime + "_.txt");
 
-    if(!m_logFile.open(QIODeviceBase::WriteOnly))
-    {
-        writeToConsole(LogLevel::Warning, "日志文件初始化失败,停止");
+    if(!m_logFile.open(QIODeviceBase::WriteOnly)){
+        writeToConsole(LogLevel::Warning, "日志文件初始化失败,已关闭文件输出日志功能");
         m_enableFileLogging = false;
     }
-
-    if(m_consoleLevel == LogLevel::Debug)
-        writeToConsole(LogLevel::Debug, "日志文件创建成功");
-
-    m_logFile.close();
-    //创建新的日志文件，结束
+    else
+        m_logFile.close();
 
     m_isInitialize = true;
-
     LOG_INFO("日志初始化完毕");
 }
 
@@ -83,7 +51,6 @@ void Logger::log(LogLevel level, const QString& message, const char *file, int l
 
     if((qint16(level) < qint16(m_consoleLevel)) && (qint16(level) < qint16(m_fileLevel))) return;
 
-    //构造格式化信息，开始
     QString formattedMsg;
     QString fileString(file);
     fileString = fileString.sliced(fileString.lastIndexOf('/') + 1);
@@ -91,26 +58,16 @@ void Logger::log(LogLevel level, const QString& message, const char *file, int l
                    + '[' + fileString + ':' + QString::number(line) + ']'
                    + '[' + function + ']'
                    + '[' + message + ']';
-    //构造格式化信息，结束
 
     rotateLogFileIfNeeded();
 
-    if(qint16(level) >= qint16(m_consoleLevel))
-    {
+    if(qint16(level) >= qint16(m_consoleLevel)){
         writeToConsole(level, formattedMsg);
     }
 
     if(m_enableFileLogging)
-    if(qint16(level) >= qint16(m_fileLevel))
-    {
+    if(qint16(level) >= qint16(m_fileLevel)){
         writeToFile(level, formattedMsg);
-    }
-
-    //如果是致命错误就会终止程序
-    if(level == LogLevel::Fatal)
-    {
-        qApp->quit();
-        std::exit(EXIT_FAILURE);
     }
 }
 
@@ -139,7 +96,6 @@ void Logger::installQtMessageHandler()
 
 void Logger::qtMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
-    //转换QT的格式至LogLevel
     LogLevel level;
     switch (type) {
     case QtDebugMsg:
@@ -161,19 +117,16 @@ void Logger::qtMessageHandler(QtMsgType type, const QMessageLogContext &context,
 
     instance().log(level, msg, context.file, context.line, context.function);
 
-    //处理旧处理器
     if (sm_oldHandler) {
         sm_oldHandler(type, context, msg);
     }
 }
 
+
+
 void Logger::writeToConsole(LogLevel level, const QString &formattedMsg)
 {
-    QTextStream stream(stdout);
-    stream.setEncoding(QStringConverter::System);
-
-    switch(level)
-    {
+    switch(level){
     case LogLevel::Debug:
         stream << "\033[37m" << "[DEBUG]" << formattedMsg << "\033[0m" << Qt::endl;  // 灰色
         break;
@@ -199,14 +152,12 @@ void Logger::writeToConsole(LogLevel level, const QString &formattedMsg)
 
 void Logger::writeToFile(LogLevel level, const QString &formattedMsg)
 {
-    if(!m_logFile.open(QIODeviceBase::WriteOnly | QIODeviceBase::Append))
-    {
+    if(!m_logFile.open(QIODeviceBase::WriteOnly | QIODeviceBase::Append)){
         LOG_WARNING("日志正在被占用");
         return;
     }
 
-    switch(level)
-    {
+    switch(level){
     case LogLevel::Debug:
         m_logFile.write(QString("[DEBUG]" + formattedMsg).toUtf8() + '\n');
         break;
@@ -245,8 +196,9 @@ void Logger::rotateLogFileIfNeeded()
 
     if(!m_logFile.open(QIODeviceBase::WriteOnly))
     {
-        writeToConsole(LogLevel::Warning, "日志文件初始化失败,停止");
+        writeToConsole(LogLevel::Warning, "日志文件初始化失败,已关闭文件输出日志功能");
         m_enableFileLogging = false;
+        return;
     }
 
     if(m_consoleLevel == LogLevel::Debug)
