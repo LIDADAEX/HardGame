@@ -2,7 +2,6 @@
 #include "src/util/file/jsonfileutil.h"
 #include "src/core/logger.h"
 
-
 namespace Config {
 
 Manager::Manager()
@@ -80,15 +79,19 @@ void Manager::writeConfig(ConfigType type)
         LOG_WARNING("未初始化的写入");
     }
     QFile configFile;
+    bool isread;
+    QString typeName;
     switch(type)
     {
     case ConfigType::user:
         configFile.setFileName(m_userFilePath);
-        initObject(m_user, m_system.initSerial(ConfigType::user));
-        if(!JsonFileUtil::classToJson(configFile, m_user)) return false;
+        isread = JsonFileUtil::jsonToClass(configFile, m_user);
+        typeName = "User";
         break;
     }
-    return true;
+
+    if(!isread)
+        LOG_WARNING(QString("%1配置写入失败").arg(typeName));
 }
 
 } // namespace Config
