@@ -4,7 +4,7 @@
 #include <QFile>
 #include <QObject>
 
-#define LOG_DIR "./res/logoutput"
+#define LOG_DIR "res/logoutput"
 
 /**
  * @brief 日志等级

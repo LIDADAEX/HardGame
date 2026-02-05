@@ -1,8 +1,10 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
-#include "./src/core/logger.h"
 
-void initial();
+#include "src/core/logger.h"
+#include "src/util/config/manager.h"
+
+void initial(QQmlApplicationEngine& engine);
 
 int main(int argc, char *argv[])
 {
@@ -15,18 +17,23 @@ int main(int argc, char *argv[])
         &app,
         []() { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
-    engine.loadFromModule("HardGame", "Main");
+    initial(engine);
 
-    initial();
+    engine.loadFromModule("HardGame", "Main");
 
     return app.exec();
 }
 
-void initial()
+void initial(QQmlApplicationEngine& engine)
 {
     auto& logger = Logger::instance();
     logger.initialize();
     logger.installQtMessageHandler();
+
+    Config::Manager& manager = Config::Manager::instance();
+    manager.init(engine);
+
+
 
     LOG_INFO("初始化完成");
 }

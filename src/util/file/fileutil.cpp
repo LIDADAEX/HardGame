@@ -3,6 +3,14 @@
 
 bool FileUtil::fileOpen(QFile& file, QFlags<QFile::OpenModeFlag> openMode)
 {
+    QFileInfo fileInfo(file);
+
+    if(!FileUtil::dirCreat(fileInfo.path()))
+    {
+        LOG_WARNING(QString("%1 文件不存在").arg(file.fileName()));
+        return false;
+    }
+
     if(!file.open(openMode))
     {
         LOG_WARNING(QString("%1 文件打开失败").arg(file.fileName()));
