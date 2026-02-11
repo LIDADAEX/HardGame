@@ -1,14 +1,18 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQuickStyle>
 
 #include "src/core/logger.h"
 #include "src/util/config/manager.h"
+#include "windowmanager.h"
 
 void initial(QQmlApplicationEngine& engine);
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+
+    QQuickStyle::setStyle("Basic");
 
     QQmlApplicationEngine engine;
     QObject::connect(
@@ -30,10 +34,11 @@ void initial(QQmlApplicationEngine& engine)
     logger.initialize();
     logger.installQtMessageHandler();
 
-    Config::Manager& manager = Config::Manager::instance();
-    manager.init(engine);
+    Config::Manager& cfgManager = Config::Manager::instance();
+    cfgManager.init(engine);
 
-
+    WindowManager& windowManager = WindowManager::instance();
+    windowManager.init(engine);
 
     LOG_INFO("初始化完成");
 }

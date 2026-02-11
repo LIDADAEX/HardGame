@@ -5,6 +5,7 @@ project(HardGame VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Qt6 REQUIRED COMPONENTS Quick)
+find_package(Qt6 REQUIRED COMPONENTS QuickControls2)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -18,6 +19,16 @@ file(GLOB_RECURSE UTIL
     src/util/*.h
 )
 
+file(GLOB_RECURSE WINDOW
+    RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
+    src/window/*.qml
+)
+
+file(GLOB_RECURSE CONTROL
+    RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
+    src/control/*.qml
+)
+
 qt_add_executable(appHardGame
     ${CORE}
     ${UTIL}
@@ -26,7 +37,8 @@ qt_add_executable(appHardGame
 qt_add_qml_module(appHardGame
     URI HardGame
     QML_FILES
-        src/window/Main.qml
+        ${WINDOW}
+        ${CONTROL}
 )
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
@@ -42,6 +54,12 @@ set_target_properties(appHardGame PROPERTIES
 
 target_link_libraries(appHardGame
     PRIVATE Qt6::Quick
+)
+target_link_libraries(appHardGame PRIVATE Qt6::QuickControls2)
+
+target_include_directories(appHardGame PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
 )
 
 include(GNUInstallDirs)
