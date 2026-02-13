@@ -2,7 +2,6 @@
 #define LOGGER_H
 
 #include <QFile>
-#include <QObject>
 
 #define LOG_DIR "res/logoutput"
 

@@ -3,7 +3,6 @@
 
 #include "enumlist.h"
 
-#include <QObject>
 #include <QtQml>
 
 class WindowManager : public QObject
@@ -35,8 +34,8 @@ private:
 
     bool m_isInitialized = false;
 
-    EnumList::WindowType m_currentWindow = EnumList::WindowType::uninit;
-    EnumList::WindowType m_lastWindow = EnumList::WindowType::uninit;
+    EnumList::WindowType m_currentWindow = EnumList::WindowType::Uninit;
+    EnumList::WindowType m_lastWindow = EnumList::WindowType::Uninit;
 
 signals:
     void currentWindowChanged();

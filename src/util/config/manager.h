@@ -43,6 +43,15 @@ public:
     void initObject(QObject& object, QHash<QString, QVariant> initSerial);
 
     /**
+     * @brief 利用序列化字典初始化 QObject 属性
+     * 遍历对象的所有 Q_PROPERTY，根据 initSerial 提供的键值对进行“铺底”赋值。
+     * 重载函数。
+     *
+     * @param type 配置类型 (user等)
+     */
+    Q_INVOKABLE void initObject(EnumList::ConfigType type);
+
+    /**
      * @brief 注销/取消初始化
      * 标记初始化状态为 false。
      */

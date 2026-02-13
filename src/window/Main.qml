@@ -12,6 +12,7 @@ Window {
     color: "#696969";
 
     Component.onCompleted: {
+        cfgManager.readConfig(EnumList.User);
         changePage(EnumList.Welcome);
     }
 
@@ -33,13 +34,14 @@ Window {
         if(windowType === EnumList.uninit) return;
 
         switch(windowType){
-        case EnumList.last:
+        case EnumList.Last:
             changePage(lastWindow);
             return;
         case EnumList.Welcome:
             pageLoader.source="WelcomePage.qml";
             break;
         case EnumList.Setting:
+            cfgManager.readConfig(EnumList.User);
             pageLoader.source="SettingPage.qml";
             break;
         case EnumList.Archive:

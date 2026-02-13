@@ -9,7 +9,7 @@ const QHash<QString, QVariant>& System::initSerial(EnumList::ConfigType type) co
 {
     QHash<QString, QVariant> _initSerial;
     switch(type){
-    case EnumList::ConfigType::user:
+    case EnumList::ConfigType::User:
         return initSerialUser;
         break;
     }
@@ -25,7 +25,7 @@ System::System()
                    {"fontSize", 16},
                    {"fontWeight", 200},
                    {"lineHeight", 2.0},
-                   {"isDark", false}}
+                   {"isDark", true}}
 {}
 System &System::instance() {
     static System _instance;

@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import HardGame
 
 Item {
-
     signal requestChangePage(int type);
 
     ColumnLayout{

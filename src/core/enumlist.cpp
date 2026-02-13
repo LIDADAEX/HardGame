@@ -1,4 +1,5 @@
 #include "enumlist.h"
+
 EnumList::EnumList() : QObject() {
 
 };

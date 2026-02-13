@@ -1,10 +1,11 @@
-#include <QGuiApplication>
-#include <QQmlApplicationEngine>
+#include <QtQuick>
 #include <QQuickStyle>
 
-#include "src/core/logger.h"
-#include "src/util/config/manager.h"
+#include <src/util/config/manager.h>
+
+#include "logger.h"
 #include "windowmanager.h"
+
 
 void initial(QQmlApplicationEngine& engine);
 

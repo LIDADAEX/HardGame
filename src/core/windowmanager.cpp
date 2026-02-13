@@ -1,4 +1,5 @@
 #include "windowmanager.h"
+
 WindowManager::WindowManager() : QObject() {};
 
 WindowManager &WindowManager::instance()

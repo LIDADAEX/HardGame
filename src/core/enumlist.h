@@ -1,7 +1,6 @@
 #ifndef ENUMLIST_H
 #define ENUMLIST_H
 
-#include <QObject>
 #include <QtQml>
 
 class EnumList : public QObject
@@ -12,8 +11,8 @@ class EnumList : public QObject
     QML_SINGLETON
 public:
     enum class WindowType : quint16{
-        uninit,
-        last,
+        Uninit,
+        Last,
         Welcome,
         Setting,
         Archive,
@@ -26,7 +25,7 @@ public:
     };
 
     enum class ConfigType : quint16{
-        user,
+        User,
     };
 
     static EnumList &instance();
@@ -35,6 +34,7 @@ public:
     }
 
     Q_ENUM(WindowType)
+    Q_ENUM(ConfigType)
 
 private:
     EnumList();

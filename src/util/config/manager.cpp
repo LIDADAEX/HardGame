@@ -57,6 +57,16 @@ void Manager::initObject(QObject& object, QHash<QString, QVariant> initSerial)
     }
 }
 
+void Manager::initObject(EnumList::ConfigType type)
+{
+    switch(type)
+    {
+    case EnumList::ConfigType::User:
+        initObject(m_user, m_system.initSerial(type));
+        break;
+    }
+}
+
 void Manager::readConfig(EnumList::ConfigType type)
 {
     if(!m_isInitialized){
@@ -66,11 +76,13 @@ void Manager::readConfig(EnumList::ConfigType type)
     QFile configFile;
     bool isread;
     QString typeName;
+
+    initObject(type);
+
     switch(type)
     {
-    case EnumList::ConfigType::user:
+    case EnumList::ConfigType::User:
         configFile.setFileName(m_userFilePath);
-        initObject(m_user, m_system.initSerial(EnumList::ConfigType::user));
         isread = JsonFileUtil::jsonToClass(configFile, m_user);
         typeName = "User";
         break;
@@ -90,7 +102,7 @@ void Manager::writeConfig(EnumList::ConfigType type)
     QString typeName;
     switch(type)
     {
-    case EnumList::ConfigType::user:
+    case EnumList::ConfigType::User:
         configFile.setFileName(m_userFilePath);
         isread = JsonFileUtil::classToJson(configFile, m_user);
         typeName = "User";
