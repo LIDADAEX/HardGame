@@ -2,8 +2,6 @@
 #include "fileutil.h"
 #include "src/core/logger.h"
 #include <QFileInfo>
-#include <QJsonArray>
-#include <QJsonObject>
 #include <QMetaProperty>
 
 bool JsonFileUtil::readJsonDocument(QFile& file, QJsonDocument& jsonDocument)
@@ -99,6 +97,18 @@ void JsonFileUtil::objectToClass(QObject &object, const QJsonObject &jsonObject)
             // setProperty 会处理 int, bool, string, double 的转换
             bool success = object.setProperty(key.toUtf8().constData(), jsonValue.toVariant());
             LOG_DEBUG(QString("Key:%1 %2").arg(key.toUtf8().constData()).arg(success ? "成功" : "失败"));
+        }
+    }
+}
+
+void JsonFileUtil::arrayToClass(QVariantList &array, const QJsonArray &jsonArray)
+{
+    for(auto i = jsonArray.constBegin(); i != jsonArray.constEnd(); i ++){
+        if(i->isArray())
+        {
+            QVariantList subArray;
+            arrayToClass(subArray, i->toArray());
+            array.append(QVariant::fromValue(subArray));
         }
     }
 }

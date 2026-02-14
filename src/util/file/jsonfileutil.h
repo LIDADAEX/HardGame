@@ -3,6 +3,8 @@
 
 #include <QFile>
 #include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
 
 /**
  * @brief 基于 Qt 元对象系统的 JSON 序列化工具类
@@ -27,6 +29,8 @@ public:
      * @return bool  读取并解析成功返回 true
      */
     static bool jsonToClass(QFile& file, QObject& object);
+
+    static void arrayToClass(QVariantList &array, const QJsonArray &jsonArray);
 
     /**
      * @brief 将 QJsonObject 的键值对映射到类对象的属性中
