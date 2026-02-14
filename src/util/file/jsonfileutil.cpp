@@ -70,46 +70,107 @@ void JsonFileUtil::objectToClass(QObject &object, const QJsonObject &jsonObject)
     for (auto it = jsonObject.begin(); it != jsonObject.end(); it++) {
         QString key = it.key();
         QJsonValue jsonValue = it.value();
-        // 1. 如果这个 JSON 值是一个对象，说明需要递归
-        if (jsonValue.isObject()) {
-            // 获取当前 C++ 对象中对应的属性值（期望是一个 QObject*）
-            QVariant propValue = object.property(key.toUtf8().constData());
 
+        QVariant propValue = object.property(key.toUtf8().constData());
+
+        if (jsonValue.isArray()){
+            QJsonArray jsonArray = jsonValue.toArray();
+
+            if(propValue.canConvert<QVariantList>())
+            {
+                QVariantList subArray = propValue.toList();
+                arrayToClass(subArray, jsonArray, propValue.typeName());
+
+                propValue.setValue(subArray);
+                object.setProperty(key.toUtf8().constData(), propValue);
+            }
+            else
+                LOG_WARNING(QString("%1 不是有效的数组对象，已跳过。").arg(key));
+        }
+        else if (jsonValue.isObject()) {
+            // 获取当前 C++ 对象中对应的属性值（期望是一个 QObject*）
             if (propValue.canConvert<QObject*>()) {
                 QObject* subObject = propValue.value<QObject*>();
+
+                // 清理之前的数据
+                if (subObject)
+                    subObject->deleteLater();
+
+                subObject = static_cast<QObject*>(propValue.metaType().create());
 
                 if (subObject) {
                     QJsonObject jsonObject = jsonValue.toObject();
                     objectToClass(*subObject, jsonObject);
-                }
-                else
-                {
-                    LOG_WARNING(QString("%1 未初始化，已跳过。").arg(key));
+                    propValue.setValue(subObject);
+                    object.setProperty(key.toUtf8().constData(), propValue);
+                } else {
+                    LOG_WARNING(QString("无法创建类型对象: %1").arg(key));
                 }
             }
             else
-            {
                 LOG_WARNING(QString("%1 不是有效的类对象，已跳过。").arg(key));
-            }
         }
-        // 2. 否则是普通属性，直接赋值
         else {
             // setProperty 会处理 int, bool, string, double 的转换
-            bool success = object.setProperty(key.toUtf8().constData(), jsonValue.toVariant());
-            LOG_DEBUG(QString("Key:%1 %2").arg(key.toUtf8().constData()).arg(success ? "成功" : "失败"));
+            object.setProperty(key.toUtf8().constData(), jsonValue.toVariant());
         }
     }
 }
 
-void JsonFileUtil::arrayToClass(QVariantList &array, const QJsonArray &jsonArray)
+void JsonFileUtil::arrayToClass(QVariantList &array, const QJsonArray &jsonArray, QString name)
 {
-    for(auto i = jsonArray.constBegin(); i != jsonArray.constEnd(); i ++){
-        if(i->isArray())
+    QString itemTypeName;
+    int pos = name.indexOf('<');
+    int posBack = name.lastIndexOf('>'); // 使用 lastIndexOf 以防万一
+
+    if (pos != -1 && posBack != -1 && posBack > pos) {
+        // 从 "QList<User*>" 提取 "User*"
+        itemTypeName = name.mid(pos + 1, posBack - pos - 1);
+    } else {
+        // 如果没有尖括号，可能本身就是 item 类型 (递归情况) 或者无法识别
+        itemTypeName = name;
+        LOG_WARNING(QString("%1 无法识别").arg(itemTypeName));
+    }
+
+    QMetaType subType = QMetaType::fromName(itemTypeName.toUtf8());
+    bool isPointer = subType.flags() & QMetaType::IsPointer;
+
+    if(isPointer)
+    {
+        for(auto it = array.constBegin(); it != array.constEnd(); it ++)
+        {
+            if(it->canConvert<QObject*>())
+                it->value<QObject*>()->deleteLater();
+        }
+    }
+
+    array.clear();
+
+    for(auto it = jsonArray.constBegin(); it != jsonArray.constEnd(); it ++){
+        if(it->isArray())
         {
             QVariantList subArray;
-            arrayToClass(subArray, i->toArray());
+            QJsonArray subJsonArray = it->toArray();
+            arrayToClass(subArray, subJsonArray, itemTypeName);
             array.append(QVariant::fromValue(subArray));
         }
+        else if(it->isObject())
+        {
+            if(isPointer && subType.isValid()){
+                QObject* subObject = static_cast<QObject*>(subType.create());
+                if(subObject){
+                    QJsonObject subJsonObject = it->toObject();
+                    objectToClass(*subObject, subJsonObject);
+                    array.append(QVariant::fromValue(subObject));
+                }
+                else
+                    LOG_WARNING(QString("无法创建数组元素类型: %1").arg(itemTypeName));
+            }
+            else
+                LOG_WARNING(QString("%1 不是有效的类对象，已跳过。").arg(itemTypeName));
+        }
+        else
+            array.append(QVariant::fromValue(it->toVariant()));
     }
 }
 
@@ -128,21 +189,59 @@ QJsonObject JsonFileUtil::classToObject(QObject &object)
 
         QVariant value = property.read(&object);
 
-        if (value.canConvert<QObject*>()) {
-            QObject *subObj = value.value<QObject*>();
+        if(value.canConvert<QVariantList>()){
+            QVariantList subArray = value.toList();
+            jsonObject[name] = classToArray(subArray);
+        }
+        else if (value.canConvert<QObject*>()) {
+            QObject *subObject = value.value<QObject*>();
 
-            if (subObj) {
-                jsonObject[name] = classToObject(*subObj);
+            if (subObject) {
+                jsonObject[name] = classToObject(*subObject);
             }
             else{
                 LOG_WARNING(QString("%1 未初始化，已跳过。").arg(name));
             }
         }
         else {
-            // 普通属性直接转换
             jsonObject[name] = QJsonValue::fromVariant(value);
         }
     }
     return jsonObject;
 }
 
+QJsonArray JsonFileUtil::classToArray(QVariantList &array)
+{
+    QJsonArray jsonArray;
+
+    if(array.isEmpty()) return jsonArray;
+
+    bool isArray = array.first().canConvert<QVariantList>();
+    bool isPointer = array.first().metaType().flags() & QMetaType::IsPointer;
+    bool canCoverQObject = array.first().canConvert<QObject*>();
+
+    for(auto it = array.constBegin(); it != array.constEnd(); it ++){
+        if(isArray){
+            QVariantList subArray = it->toList();
+            jsonArray.append(classToArray(subArray));
+        }
+        else if(isPointer){
+            if (canCoverQObject) {
+                QObject* subObject = it->value<QObject*>();
+                if (subObject) {
+                    jsonArray.append(classToObject(*subObject));
+                } else {
+                    LOG_WARNING(QString("数组中指针为空，写入 Null。"));
+                    jsonArray.append(QJsonValue::Null);
+                }
+            } else
+                LOG_WARNING(QString("数组元素无法转为 QObject*"));
+        }
+        else
+        {
+            jsonArray.append(QJsonValue::fromVariant(QVariant::fromValue(*it)));
+        }
+    }
+
+    return jsonArray;
+}

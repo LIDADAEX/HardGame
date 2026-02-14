@@ -30,7 +30,7 @@ public:
      */
     static bool jsonToClass(QFile& file, QObject& object);
 
-    static void arrayToClass(QVariantList &array, const QJsonArray &jsonArray);
+    static void arrayToClass(QVariantList &array, const QJsonArray &jsonArray, QString name);
 
     /**
      * @brief 将 QJsonObject 的键值对映射到类对象的属性中
@@ -47,6 +47,8 @@ public:
      * @return QJsonObject 转换后的 JSON 对象
      */
     static QJsonObject classToObject(QObject& object);
+
+    static QJsonArray classToArray(QVariantList &array);
 
 private:
     /**
