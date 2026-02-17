@@ -5,8 +5,7 @@
 
 namespace Config {
 
-class User : public QObject
-{
+class User : public QObject {
     Q_OBJECT
 
 public:
@@ -21,10 +20,10 @@ public:
 private:
     User();
     ~User() = default;
-    User(const User&) = delete;
-    User& operator= (const User&) = delete;
+    User(const User &) = delete;
+    User &operator=(const User &) = delete;
 
-    QStringList m_fontFamilies = {"微软雅黑","Times New Roman"};
+    QStringList m_fontFamilies = {"微软雅黑", "Times New Roman"};
     quint16 m_fontSize = 16;
     quint16 m_fontWeight = 200;
     qreal m_lineHeight = 2.0;

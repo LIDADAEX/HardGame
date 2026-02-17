@@ -1,8 +1,8 @@
 #ifndef SYSTEM_H
 #define SYSTEM_H
 
-#include <QObject>
 #include <QHash>
+#include <QObject>
 #include <QVariant>
 
 #include "./src/core/enumlist.h"
@@ -13,14 +13,12 @@ namespace Config {
  * @brief 配置类型枚举
  */
 
-
 /**
  * @brief 系统信息与默认值管理类 (单例)
  * 1. 存储软件自身的静态信息（名称、版本等）。
  * 2. 持有各模块的“出厂配置”字典（initSerial），用于初始化新配置文件。
  */
-class System : public QObject
-{
+class System : public QObject {
     Q_OBJECT
 
 public:
@@ -45,8 +43,8 @@ public:
 private:
     System();
     ~System() = default;
-    System(const System&) = delete;
-    System& operator= (const System&) = delete;
+    System(const System &) = delete;
+    System &operator=(const System &) = delete;
 
     // 软件静态信息
     const QString m_appName = "困难游戏";

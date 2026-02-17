@@ -16,8 +16,7 @@
  */
 namespace Config {
 
-class Manager : public QObject
-{
+class Manager : public QObject {
     Q_OBJECT
 
 public:
@@ -32,7 +31,7 @@ public:
      * @param engine QML 引擎实例
      * @return bool 初始化是否成功
      */
-    bool init(QQmlApplicationEngine& engine);
+    bool init(QQmlApplicationEngine &engine);
 
     /**
      * @brief 利用序列化字典初始化 QObject 属性
@@ -40,7 +39,7 @@ public:
      * @param object 待初始化的对象
      * @param initSerial 包含属性名与默认值的哈希表
      */
-    void initObject(QObject& object, QHash<QString, QVariant> initSerial);
+    void initObject(QObject &object, QHash<QString, QVariant> initSerial);
 
     /**
      * @brief 利用序列化字典初始化 QObject 属性

@@ -4,8 +4,7 @@
 #include <QDir>
 #include <QFile>
 
-class FileUtil
-{
+class FileUtil {
 public:
     /**
      * @brief 用来以给定的方式打开文件
@@ -47,7 +46,10 @@ public:
      * @param sortFlags 分类标识
      * @return QStringList 文件列表，均为绝对路径
      */
-    static QStringList dirFindFiles(QString DirPath, QStringList nameFilter, QDir::Filters filters = QDir::Files, QDir::SortFlags sortFlags = QDir::Name);
+    static QStringList dirFindFiles(QString DirPath,
+                                    QStringList nameFilter,
+                                    QDir::Filters filters = QDir::Files,
+                                    QDir::SortFlags sortFlags = QDir::Name);
 };
 
 #endif // FILEUTIL_H

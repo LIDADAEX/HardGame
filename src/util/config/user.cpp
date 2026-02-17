@@ -2,11 +2,10 @@
 
 namespace Config {
 
-User::User() : QObject()
-{}
+User::User()
+    : QObject() {}
 
-User &User::instance()
-{
+User &User::instance() {
     static User _instance;
     return _instance;
 }
