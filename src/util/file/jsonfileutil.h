@@ -30,7 +30,7 @@ public:
      */
     static bool jsonToClass(QFile& file, QObject& object);
 
-    static void arrayToClass(QVariantList &array, const QJsonArray &jsonArray, QString name);
+    static void arrayToClass(QVariantList &array, const QJsonArray &jsonArray, const QMetaType &listType);
 
     /**
      * @brief 将 QJsonObject 的键值对映射到类对象的属性中
@@ -49,6 +49,20 @@ public:
     static QJsonObject classToObject(QObject& object);
 
     static QJsonArray classToArray(QVariantList &array);
+
+    template<typename T>
+    static void registerListConverter(const char* name){
+        qRegisterMetaType<QList<T>>(name);
+        QMetaType::registerConverter<QVariantList, QList<T>>([](const QVariantList &list) {
+            QList<T> result;
+            result.reserve(list.size());
+            for (const QVariant &v : list) {
+                // 这里利用 QVariant 的强转能力处理 T
+                result << v.value<T>();
+            }
+            return result;
+        });
+    }
 
 private:
     /**

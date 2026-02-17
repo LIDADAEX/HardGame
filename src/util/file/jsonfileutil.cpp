@@ -3,6 +3,9 @@
 #include "src/core/logger.h"
 #include <QFileInfo>
 #include <QMetaProperty>
+#include <QSequentialIterable>
+#include <QMetaType>
+#include <QMetaSequence>
 
 bool JsonFileUtil::readJsonDocument(QFile& file, QJsonDocument& jsonDocument)
 {
@@ -69,6 +72,8 @@ void JsonFileUtil::objectToClass(QObject &object, const QJsonObject &jsonObject)
 {
     for (auto it = jsonObject.begin(); it != jsonObject.end(); it++) {
         QString key = it.key();
+
+
         QJsonValue jsonValue = it.value();
 
         QVariant propValue = object.property(key.toUtf8().constData());
@@ -76,13 +81,22 @@ void JsonFileUtil::objectToClass(QObject &object, const QJsonObject &jsonObject)
         if (jsonValue.isArray()){
             QJsonArray jsonArray = jsonValue.toArray();
 
-            if(propValue.canConvert<QVariantList>())
+            if(propValue.canView<QSequentialIterable>() && (propValue.typeId() != qMetaTypeId<QString>()))
             {
-                QVariantList subArray = propValue.toList();
-                arrayToClass(subArray, jsonArray, propValue.typeName());
+                QSequentialIterable iterable = propValue.value<QSequentialIterable>();
+
+                QVariantList subArray;
+                for(const QVariant &i : iterable)
+                {
+                    subArray.append(i);
+                }
+
+                arrayToClass(subArray, jsonArray, propValue.metaType());
 
                 propValue.setValue(subArray);
-                object.setProperty(key.toUtf8().constData(), propValue);
+
+                if(!object.setProperty(key.toUtf8().constData(), propValue))
+                    LOG_WARNING(QString("赋值失败，未找到对应转换器，类型名：%1 ").arg(key.toUtf8().constData()));
             }
             else
                 LOG_WARNING(QString("%1 不是有效的数组对象，已跳过。").arg(key));
@@ -102,7 +116,8 @@ void JsonFileUtil::objectToClass(QObject &object, const QJsonObject &jsonObject)
                     QJsonObject jsonObject = jsonValue.toObject();
                     objectToClass(*subObject, jsonObject);
                     propValue.setValue(subObject);
-                    object.setProperty(key.toUtf8().constData(), propValue);
+                    if(!object.setProperty(key.toUtf8().constData(), propValue))
+                        LOG_WARNING(QString("赋值失败，未找到对应转换器，类型名：%1 ").arg(key.toUtf8().constData()));
                 } else {
                     LOG_WARNING(QString("无法创建类型对象: %1").arg(key));
                 }
@@ -112,27 +127,34 @@ void JsonFileUtil::objectToClass(QObject &object, const QJsonObject &jsonObject)
         }
         else {
             // setProperty 会处理 int, bool, string, double 的转换
-            object.setProperty(key.toUtf8().constData(), jsonValue.toVariant());
+            if(!object.setProperty(key.toUtf8().constData(), jsonValue.toVariant()))
+                LOG_WARNING(QString("赋值失败，未找到对应转换器，类型名：%1 ").arg(key.toUtf8().constData()));
         }
     }
 }
 
-void JsonFileUtil::arrayToClass(QVariantList &array, const QJsonArray &jsonArray, QString name)
+void JsonFileUtil::arrayToClass(QVariantList &array, const QJsonArray &jsonArray, const QMetaType &listType)
 {
-    QString itemTypeName;
-    int pos = name.indexOf('<');
-    int posBack = name.lastIndexOf('>'); // 使用 lastIndexOf 以防万一
+    QString name = listType.name();
+    QMetaType subType;
 
-    if (pos != -1 && posBack != -1 && posBack > pos) {
-        // 从 "QList<User*>" 提取 "User*"
-        itemTypeName = name.mid(pos + 1, posBack - pos - 1);
-    } else {
-        // 如果没有尖括号，可能本身就是 item 类型 (递归情况) 或者无法识别
-        itemTypeName = name;
-        LOG_WARNING(QString("%1 无法识别").arg(itemTypeName));
+    if (name == "QVariantList"){
+        subType = QMetaType::fromName("QVariant");
+    }
+    else if (name == "QStringList"){
+        subType = QMetaType::fromName("QString");
+    }
+    else{
+        // 3. 最后的保底：提取尖括号
+        int pos = name.indexOf('<');
+        int posBack = name.lastIndexOf('>');
+        if (pos != -1 && posBack > pos)
+            subType = QMetaType::fromName(name.mid(pos + 1, posBack - pos - 1).toUtf8());
+        else{
+            LOG_WARNING(QString("无法识别的类型 %1").arg(name));
+        }
     }
 
-    QMetaType subType = QMetaType::fromName(itemTypeName.toUtf8());
     bool isPointer = subType.flags() & QMetaType::IsPointer;
 
     if(isPointer)
@@ -151,7 +173,7 @@ void JsonFileUtil::arrayToClass(QVariantList &array, const QJsonArray &jsonArray
         {
             QVariantList subArray;
             QJsonArray subJsonArray = it->toArray();
-            arrayToClass(subArray, subJsonArray, itemTypeName);
+            arrayToClass(subArray, subJsonArray, subType);
             array.append(QVariant::fromValue(subArray));
         }
         else if(it->isObject())
@@ -164,10 +186,10 @@ void JsonFileUtil::arrayToClass(QVariantList &array, const QJsonArray &jsonArray
                     array.append(QVariant::fromValue(subObject));
                 }
                 else
-                    LOG_WARNING(QString("无法创建数组元素类型: %1").arg(itemTypeName));
+                    LOG_WARNING(QString("无法创建数组元素类型: %1").arg(listType.name()));
             }
             else
-                LOG_WARNING(QString("%1 不是有效的类对象，已跳过。").arg(itemTypeName));
+                LOG_WARNING(QString("%1 不是有效的类对象，已跳过。").arg(listType.name()));
         }
         else
             array.append(QVariant::fromValue(it->toVariant()));
@@ -181,7 +203,7 @@ QJsonObject JsonFileUtil::classToObject(QObject &object)
 
     for (int i = 0; i < metaObject->propertyCount(); i++) {
         QMetaProperty property = metaObject->property(i);
-        if(property.isConstant()) continue;
+
         QString name = QString::fromUtf8(property.name());
 
         // 舍弃 QT 自带的属性
@@ -189,7 +211,7 @@ QJsonObject JsonFileUtil::classToObject(QObject &object)
 
         QVariant value = property.read(&object);
 
-        if(value.canConvert<QVariantList>()){
+        if(value.canView<QSequentialIterable>() && value.typeId() != qMetaTypeId<QString>()){
             QVariantList subArray = value.toList();
             jsonObject[name] = classToArray(subArray);
         }
@@ -216,7 +238,7 @@ QJsonArray JsonFileUtil::classToArray(QVariantList &array)
 
     if(array.isEmpty()) return jsonArray;
 
-    bool isArray = array.first().canConvert<QVariantList>();
+    bool isArray = array.first().canConvert<QVariantList>() && !array.first().canConvert<QString>();
     bool isPointer = array.first().metaType().flags() & QMetaType::IsPointer;
     bool canCoverQObject = array.first().canConvert<QObject*>();
 
