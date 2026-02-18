@@ -28,4 +28,9 @@ System &System::instance() {
     static System _instance;
     return _instance;
 }
+
+QString System::savePath() const {
+    return m_savePath;
+}
+
 } // namespace Config

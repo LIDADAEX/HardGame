@@ -117,13 +117,16 @@ void JsonFileUtil::objectToClass(QObject &object, const QJsonObject &jsonObject)
                     subObject->deleteLater(); // 清理旧对象
 
                 // 根据元类型动态创建新对象并建立父子关系
-                subObject = static_cast<QObject *>(propValue.metaType().create());
+                QString objectTypeName = QString(propValue.typeName()).remove('*');
+                QMetaType subObjectType = QMetaType::fromName(objectTypeName.toUtf8());
+                subObject = static_cast<QObject *>(subObjectType.create());
                 if (subObject) {
                     subObject->setParent(&object);
                     objectToClass(*subObject, jsonValue.toObject());
                     propValue.setValue(subObject);
                     object.setProperty(key.toUtf8().constData(), propValue);
-                }
+                } else
+                    LOG_WARNING(QString("%1 类型未注册或无法实例化").arg(objectTypeName));
             }
         } else {
             // 基本类型直接通过 QVariant 自动转换赋值
@@ -162,12 +165,15 @@ void JsonFileUtil::arrayToClass(QVariantList &array,
             array.append(QVariant::fromValue(subArray));
         } else if (it.isObject()) {
             if (isPointer) {
-                QObject *subObject = static_cast<QObject *>(subType.create());
+                QString objectTypeName = QString(subType.name()).remove('*');
+                QMetaType subObjectType = QMetaType::fromName(objectTypeName.toUtf8());
+                QObject *subObject = static_cast<QObject *>(subObjectType.create());
                 if (subObject) {
                     subObject->setParent(parent);
                     objectToClass(*subObject, it.toObject());
                     array.append(QVariant::fromValue(subObject));
-                }
+                } else
+                    LOG_WARNING(QString("%1 类型未注册或无法实例化").arg(objectTypeName));
             }
         } else {
             array.append(it.toVariant());

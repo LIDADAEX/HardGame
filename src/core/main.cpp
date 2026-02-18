@@ -1,11 +1,10 @@
 #include <QtQuick>
 #include <QQuickStyle>
 
-#include <src/util/config/manager.h>
-
 #include "logger.h"
+#include "src/util/config/manager.h"
 #include "windowmanager.h"
-
+#include <src/util/save/manager.h>
 
 void initial(QQmlApplicationEngine& engine);
 
@@ -40,6 +39,10 @@ void initial(QQmlApplicationEngine& engine)
 
     WindowManager& windowManager = WindowManager::instance();
     windowManager.init(engine);
+
+    quint64 id = Save::Manager::instance().saveSave("test");
+
+    qDebug() << Save::Manager::instance().lordSave(id);
 
     LOG_INFO("初始化完成");
 }

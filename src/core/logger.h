@@ -9,14 +9,7 @@
  * @brief 日志等级
  *
  */
-enum class LogLevel : quint16 {
-    Debug,
-    Info,
-    Warning,
-    Error,
-    Critical,
-    Fatal
-};
+enum class LogLevel : quint16 { Debug, Info, Warning, Error, Critical, Fatal };
 
 /**
  * @brief 日志类，单例，使用需要初始化，初始化流程:
@@ -24,11 +17,9 @@ enum class LogLevel : quint16 {
  * logger.initialize();
  * logger.installQtMessageHandler();
  */
-class Logger
-{
+class Logger {
 public:
-
-static Logger& instance();
+    static Logger& instance();
 
     /**
      * @brief 初始化。
@@ -39,8 +30,8 @@ static Logger& instance();
      * @param fileLevel 文件最低打印等级
      */
     void initialize(const QString& logDir = LOG_DIR,
-                   LogLevel consoleLevel = LogLevel::Info,
-                   LogLevel fileLevel = LogLevel::Debug);
+                    LogLevel consoleLevel = LogLevel::Info,
+                    LogLevel fileLevel = LogLevel::Debug);
 
     /**
      * @brief 日志输出主函数
@@ -53,24 +44,25 @@ static Logger& instance();
      * @param line 文件行数
      * @param function 函数名
      */
-    void log(LogLevel level, const QString& message,
-             const char* file = "", int line = 0,
+    void log(LogLevel level,
+             const QString& message,
+             const char* file = "",
+             int line = 0,
              const char* function = "");
 
-    /*便利宏定义，对应等级，__FILE__,__LINE__,__FUNCTION__
+/*便利宏定义，对应等级，__FILE__,__LINE__,__FUNCTION__
     分别是QT的预设宏可以自动填入日志发送的文件，行数和函数*/
-    #define LOG_DEBUG(msg)    Logger::instance().log(LogLevel::Debug, msg, \
-                                                    __FILE__, __LINE__, __FUNCTION__)
-    #define LOG_INFO(msg)     Logger::instance().log(LogLevel::Info, msg, \
-                                                    __FILE__, __LINE__, __FUNCTION__)
-    #define LOG_WARNING(msg)  Logger::instance().log(LogLevel::Warning, msg, \
-                                                    __FILE__, __LINE__, __FUNCTION__)
-    #define LOG_ERROR(msg)    Logger::instance().log(LogLevel::Error, msg, \
-                                                    __FILE__, __LINE__, __FUNCTION__)
-    #define LOG_CRITICAL(msg)    Logger::instance().log(LogLevel::Critical, msg, \
-                                                    __FILE__, __LINE__, __FUNCTION__)
-    #define LOG_FATAL(msg)    Logger::instance().log(LogLevel::Fatal, msg, \
-                                                    __FILE__, __LINE__, __FUNCTION__)
+#define LOG_DEBUG(msg) \
+    Logger::instance().log(LogLevel::Debug, msg, __FILE__, __LINE__, __FUNCTION__)
+#define LOG_INFO(msg) Logger::instance().log(LogLevel::Info, msg, __FILE__, __LINE__, __FUNCTION__)
+#define LOG_WARNING(msg) \
+    Logger::instance().log(LogLevel::Warning, msg, __FILE__, __LINE__, __FUNCTION__)
+#define LOG_ERROR(msg) \
+    Logger::instance().log(LogLevel::Error, msg, __FILE__, __LINE__, __FUNCTION__)
+#define LOG_CRITICAL(msg) \
+    Logger::instance().log(LogLevel::Critical, msg, __FILE__, __LINE__, __FUNCTION__)
+#define LOG_FATAL(msg) \
+    Logger::instance().log(LogLevel::Fatal, msg, __FILE__, __LINE__, __FUNCTION__)
 
     /**
      * @brief 安装QT信息处理器。
@@ -102,16 +94,16 @@ static Logger& instance();
     void setLogFileSizeLimit(qint64 maxSizeBytes);
 
 private:
-    bool m_isInitialize = false; /**< 初始化标志 */
+    bool m_isInitialize = false;     /**< 初始化标志 */
     bool m_enableFileLogging = true; /**< 文件打印标志 */
 
     static QtMessageHandler sm_oldHandler; /**< 老QT信号处理器 */
 
-    QFile m_logFile; /**< 日志文件 */
+    QFile m_logFile;         /**< 日志文件 */
     LogLevel m_consoleLevel; /**< 控制台最低打印等级 */
-    LogLevel m_fileLevel; /**< 文件最低打印等级  */
-    qint64 m_maxFileSize; /**< 最大文件字符数 */
-    QString m_logDirectory; /**< 日志文件路径文件夹 */
+    LogLevel m_fileLevel;    /**< 文件最低打印等级  */
+    qint64 m_maxFileSize;    /**< 最大文件字符数 */
+    QString m_logDirectory;  /**< 日志文件路径文件夹 */
 
     Logger() = default;
     ~Logger() = default;

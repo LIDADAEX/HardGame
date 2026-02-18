@@ -1,5 +1,5 @@
-#ifndef MANAGER_H
-#define MANAGER_H
+#ifndef CONFIG_MANAGER_H
+#define CONFIG_MANAGER_H
 
 #include <QObject>
 #include <QQmlApplicationEngine>
@@ -94,4 +94,4 @@ signals:
 
 } // namespace Config
 
-#endif // MANAGER_H
+#endif // CONFIG_MANAGER_H

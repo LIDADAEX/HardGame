@@ -1,5 +1,5 @@
-#ifndef SYSTEM_H
-#define SYSTEM_H
+#ifndef CONFIG_SYSTEM_H
+#define CONFIG_SYSTEM_H
 
 #include <QHash>
 #include <QObject>
@@ -33,6 +33,8 @@ public:
     Q_PROPERTY(QString appVersion MEMBER m_appVersion CONSTANT)
     Q_PROPERTY(quint32 appVersionNumber MEMBER m_appVersionNumber CONSTANT)
 
+    Q_PROPERTY(QString savePath READ savePath CONSTANT)
+
     /**
      * @brief 获取特定配置类型的初始序列（默认值表）
      * @param type 配置类型
@@ -40,23 +42,27 @@ public:
      */
     const QHash<QString, QVariant> &initSerial(EnumList::ConfigType type) const;
 
+    QString savePath() const;
+
 private:
     System();
     ~System() = default;
     System(const System &) = delete;
     System &operator=(const System &) = delete;
 
+    // 预定义的各模块默认配置表
+    const QHash<QString, QVariant> initSerialUser;
+
     // 软件静态信息
     const QString m_appName = "困难游戏";
     const QString m_appVersion = "0.0.1";
     const quint32 m_appVersionNumber = 1;
 
-    // 预定义的各模块默认配置表
-    const QHash<QString, QVariant> initSerialUser;
+    const QString m_savePath = "./save/";
 
 signals:
 };
 
 } // namespace Config
 
-#endif // SYSTEM_H
+#endif // CONFIG_SYSTEM_H

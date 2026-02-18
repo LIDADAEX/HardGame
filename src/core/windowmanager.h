@@ -5,20 +5,20 @@
 
 #include <QtQml>
 
-class WindowManager : public QObject
-{
+class WindowManager : public QObject {
     Q_OBJECT
 
 public:
-
     static WindowManager &instance();
 
     void init(QQmlApplicationEngine &engine);
     void deinit();
     bool isInitialized();
 
-    Q_PROPERTY(EnumList::WindowType currentWindow READ currentWindow WRITE setCurrentWindow NOTIFY currentWindowChanged FINAL)
-    Q_PROPERTY(EnumList::WindowType lastWindow READ lastWindow WRITE setLastWindow NOTIFY lastWindowChanged FINAL)
+    Q_PROPERTY(EnumList::WindowType currentWindow READ currentWindow WRITE setCurrentWindow NOTIFY
+                   currentWindowChanged FINAL)
+    Q_PROPERTY(EnumList::WindowType lastWindow READ lastWindow WRITE setLastWindow NOTIFY
+                   lastWindowChanged FINAL)
 
     EnumList::WindowType lastWindow() const;
     void setLastWindow(const EnumList::WindowType &newLastWindow);
